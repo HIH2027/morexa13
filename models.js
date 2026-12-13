@@ -135,7 +135,24 @@ function labelTexture(){
    g.lineTo(x,y);
   }g.stroke();
  }
- g.fillStyle='white';g.font='bold 72px Georgia';g.fillText('XIII',395,256);g.fillText('XIII',2677,256);
+ // Continuity across the cylindrical label's UV seam.
+ for(const x of [0,3072]){
+  g.fillStyle=gold;g.letterSpacing='5px';g.font='bold 56px Georgia';
+  g.fillText('MOREXA13®',x,116);
+  g.fillStyle='#fff';g.letterSpacing='2px';g.font='bold 32px Arial';
+  g.fillText('CONFERENCE FORMULA',x,181);
+  g.font='31px Arial';g.letterSpacing='1px';
+  g.fillText('Knowledge  /  Curiosity',x,260);
+  g.fillText('Innovation  /  Collaboration',x,310);
+  g.fillStyle=gold;g.font='bold 41px Georgia';g.fillText('LOT  XIII',x,637);
+ }
+ for(const x of [790,2282]){
+  g.fillStyle=gold;g.font='bold 47px Georgia';g.letterSpacing='2px';g.fillText('XIII',x,117);
+  for(let i=0;i<13;i++){
+   const w=i%4===0?107:49;
+   g.fillRect(x-w/2,160+i*18,w,i%4===0?5:3);
+  }
+ }
  const texture=new T.CanvasTexture(sheet);texture.anisotropy=4;
  return texture;
 }

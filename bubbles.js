@@ -4,21 +4,21 @@
  const canvas=$('#mist'),ctx=canvas.getContext('2d');
  if(!ctx)return;
  let w,h,dx=0,dy=0,x=0,y=0,frameId,last=0,clock=0;
- const particles=Array.from({length:135},(_,i)=>({
+ const particles=Array.from({length:matchMedia('(pointer:coarse)').matches?74:113},(_,i)=>({
   x:Math.random()*1.5-.75,y:Math.random(),z:Math.random()*1.8+.65,
   speed:.012+Math.random()*.019,r:i%12===0?3+Math.random()*4:.55+Math.random()*1.35
  }));
  function fit(){
-  const ratio=Math.min(1.6,devicePixelRatio);
+  const ratio=Math.min(w>720?1:1.3,devicePixelRatio);
   w=canvas.clientWidth;h=canvas.clientHeight;canvas.width=w*ratio;canvas.height=h*ratio;
   ctx.setTransform(ratio,0,0,ratio,0,0);
  }
  function draw(ms){
   frameId=requestAnimationFrame(draw);
-  if(ms-last<30)return;
+  if(ms-last<33||document.querySelector('dialog[open]'))return;
   clock+=Math.min(.05,(ms-last)/1000);last=ms;
   ctx.clearRect(0,0,w,h);
-  const portrait=w<=800&&h>=w;
+  const portrait=w<=1080&&h>=w;
   const cx=portrait?w*.5:w*.27,cy=portrait?h*.31:h*.5;
   const scene=window.journeyProgress||0,travel=Math.sin((scene%1)*Math.PI);
   x+=(dx-x)*.095;y+=(dy-y)*.095;

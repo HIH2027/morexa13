@@ -130,6 +130,7 @@ export function interactiveParts(world,kit,canvas){
  }
  document.querySelector('main').addEventListener('pointerdown',e=>{
   if(Math.abs(window.journeyProgress-3)>.23||e.target.closest('button'))return;
+  focus=-1;
   locate(e);let min=.57;
   atoms.forEach((atom,i)=>{
    atom.getWorldPosition(temp);
@@ -137,12 +138,12 @@ export function interactiveParts(world,kit,canvas){
    if(distance<min){min=distance;focus=i}
   });
   if(focus<0)return;
-  down=true;release=1;locked=false;window.vialInput.drag=0;
+  down=true;release=1;locked=false;window.vialInput.drag=0;window.vialInput.atom=true;
   groups[3].worldToLocal(target.copy(cursor));
   offset.copy(atoms[focus].position).sub(target);
  },{passive:true});
  addEventListener('pointermove',e=>{if(down)locate(e)},{passive:true});
- for(const event of ['pointerup','pointercancel','blur'])addEventListener(event,()=>{down=false});
+ for(const event of ['pointerup','pointercancel','blur'])addEventListener(event,()=>{down=false;window.vialInput.atom=false});
  const stretch=new T.Vector3();
  return (pos,ms,dt,still)=>{
   const wave=(ms-(window.vialInput.ping||-5000))/1350;

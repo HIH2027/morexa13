@@ -7,7 +7,25 @@ const enQuery = () => new URLSearchParams(location.search).get('lang')==='en';
 let en=enQuery(), current=0, offsets=[], scheduled=false;
 const t=(ar,english)=>en?english:ar;
 const scenes=$$('section'), art=$$('.stage img'), links=$$('nav a');
-const copies=$$('.copy'), count=scenes.length;
+const count=scenes.length,formula=$('.formula'),plate=$('.stage'),volume=$('#volume');
+const pin=scenes.map(section=>{
+ const frame=document.createElement('div');frame.className='pin';
+ frame.append(section.querySelector('.wrap'));section.append(frame);return frame;
+});
+const cue=$('.touch-cue'),tip=$('.tilt-tip'),cardFace=$('.poster');
+const settings=matchMedia('(pointer:coarse)');
+const actives=new Set();
+const smooth=n=>{n=clamp(n);return n*n*(3-2*n)};
+function paint(node,opacity,y,scale=1){
+ const showing=opacity>.001;
+ if(!showing&&!actives.has(node))return;
+ node.style.opacity=opacity.toFixed(3);
+ if(showing!==actives.has(node)){
+  node.style.visibility=showing?'visible':'hidden';
+  if(showing)actives.add(node);else actives.delete(node);
+ }
+ if(showing)node.style.transform='translate3d(0,'+y.toFixed(2)+'px,0) scale('+scale.toFixed(4)+')';
+}
 const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[name]+'</svg>';
 const label=(sel,s)=>{$(sel).setAttribute('aria-label',s);$(sel).title=s};
 $$('[data-i]').forEach(el=>el.innerHTML=svg(el.dataset.i));
@@ -61,7 +79,10 @@ $('main').addEventListener('pointermove',e=>{
   if(!contact||contact.id!==e.pointerId||reduced.matches)return;
   const dx=e.clientX-contact.x;
   if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(e.clientY-contact.y)*1.4)
-    window.vialInput.drag=Math.max(-1.7,Math.min(1.7,dx/100));
+  if(!window.vialInput.atom){
+   window.vialInput.drag=Math.max(-1.7,Math.min(1.7,dx/Math.min(158,innerWidth*.29)));
+   if(current===0&&Math.abs(dx)>85){document.body.classList.add('turned');cue.classList.remove('on')}
+  }
 });
 function endDrag(e){
   if(!contact||e.pointerId!==contact.id)return;
@@ -79,55 +100,60 @@ function schedule(){
 }
 const clamp=n=>Math.max(0,Math.min(1,n));
 let eased=0,lastTime=0;
+const range=(lo,hi,v)=>smooth((v-lo)/(hi-lo));
 function render(time){
-  scheduled=false;
-  const y=Math.max(0,scrollY);
-  let n=0;
-  while(n<count-1 && offsets[n+1]<=y)n++;
-  const fraction=n===count-1?0:clamp((y-offsets[n])/(offsets[n+1]-offsets[n]));
-  const pos=n+fraction,selected=Math.min(count-1,Math.floor(pos+.54));
-  const step=Math.min(60,Math.max(1,time-lastTime));lastTime=time;
-  if(selected!==current){current=selected;syncNav()}
-  const old=eased;
-  eased=reduced.matches?selected:eased+(pos-eased)*(1-Math.exp(-step/96));
-  if(Math.abs(eased-pos)<.001)eased=pos;
-  else schedule();
-  // Continuous scroll with a short assembly interval and a long viewing arc.
-  const start=Math.floor(eased),local=eased-start;
-  const u=clamp((local-.14)/.72);
-  const phase=local*.34+.66*u*u*(3-2*u);
-  const travel=start+phase;
-  window.journeyProgress=travel;
-  window.vialInput.travel(old,eased);
-  $('.tilt-tip').style.visibility=pos>.025||document.body.classList.contains('interacted')?'hidden':'';
-
-  for(let i=0;i<count;i++){
-    const delta=i-travel,away=Math.min(Math.abs(delta),1);
-    if(art[i]){
-      const fade=clamp((away-.06)/.84);
-      art[i].style.opacity=1-fade*fade*(3-2*fade);
-    }
-    const content=i===5?scenes[i].querySelector('.wrap'):copies[i];
-    const signed=i-eased;
-    const incoming=signed>0;
-    const show=incoming?clamp((.575-signed)/.078):clamp((.425+signed)/.078);
-    const visible=show*show*(3-2*show);
-    const offset=y-offsets[i]+(reduced.matches?0:signed*innerHeight*(.075+.19*(1-visible)));
-    content.style.transform=visible>0?'translate3d(0,'+offset+'px,0)':'none';
-    content.style.opacity=visible;
-    content.style.visibility=visible>0?'visible':'hidden';
-    if(i===count-1)content.inert=visible<.5;
+ scheduled=false;
+ const y=Math.max(0,scrollY);
+ let n=0;
+ while(n<count-1&&offsets[n+1]<=y)n++;
+ const pos=n+(n===count-1?0:clamp((y-offsets[n])/(offsets[n+1]-offsets[n])));
+ const step=lastTime?Math.min(70,Math.max(1,time-lastTime)):70;
+ lastTime=time;
+ const calm=reduced.matches,old=eased;
+ // One low-pass curve drives DOM and geometry. Never cancel or simulate a touch scroll.
+ const response=settings.matches?58:83;
+ eased=calm?Math.round(pos):eased+(pos-eased)*(-Math.expm1(-step/response));
+ if(Math.abs(eased-pos)<.00035)eased=pos;
+ else schedule();
+ const i=Math.floor(eased),f=eased-i;
+ const phase=.46*f+.54*smooth(f);
+ const travel=i+phase;
+ const selected=Math.min(count-1,Math.floor(eased+(i===4?.47:.49)));
+ if(selected!==current){current=selected;syncNav()}
+ window.journeyProgress=travel;
+ window.vialInput.travel(old,eased);
+ tip.style.visibility=pos>.025||document.body.classList.contains('interacted')?'hidden':'';
+ if(pos>.18&&!$('.gold-reveal').hidden)$('.gold-reveal').hidden=true;
+ const useGL=$('.scene').classList.contains('dimensional');
+ // Separate the two title reveals at every boundary. The vial has an extra formula beat.
+ for(let j=0;j<count;j++){
+  const d=travel-j;
+  if(!useGL&&art[j])art[j].style.opacity=1-range(.16,.85,Math.abs(d));
+  const out=j===0?range(.17,.325,d):j===4?range(.21,.445,d):range(.27,.49,d);
+  const start=j===1?-.375:j===5?-.48:-.51;
+  const into=range(start,start+(j===5?.18:.20),d);
+  const visibility=into*(1-out);
+  const shift=calm?0:Math.min(innerHeight*.065,65)*((1-into)-out-d*.33);
+  paint(pin[j],visibility,shift);
+  if(j===5){
+   const reveal=calm?into:range(.773,.952,travel-4);
+   pin[j].inert=reveal<.6;
+   cardFace.style.setProperty('--unfold',reveal.toFixed(4));
+   scenes[j].style.setProperty('--invitation',range(.73,.885,travel-4).toFixed(3));
   }
-  const cueAt=Math.round(travel),near=Math.abs(travel-cueAt)<.13&&cues[cueAt];
-  const cue=$('.touch-cue');
-  if(near){const text=t(...cues[cueAt][touch?0:1]);if(cue.textContent!==text)cue.textContent=text}
-  cue.classList.toggle('on',!!near&&!reduced.matches);
-  $('#volume').style.opacity=1-clamp((travel-4.14)*3.25);
-  $('.stage').style.opacity=1-.84*clamp((eased-4)*1.24);
+ }
+ const intro=range(.325,.415,travel),exit=range(.525,.625,travel);
+ paint(formula,intro*(1-exit),calm?0:(1-intro-exit)*34,.94+.06*intro);
+ const cueAt=Math.round(travel),near=Math.abs(travel-cueAt)<.145&&cues[cueAt]&&
+  (cueAt!==0||(!document.body.classList.contains('turned')&&(!settings.matches||document.body.classList.contains('interacted'))));
+ if(near){const text=t(...cues[cueAt][settings.matches?0:1]);if(cue.textContent!==text)cue.textContent=text}
+ cue.classList.toggle('on',!!near&&!calm&&useGL);
+ volume.style.opacity=1-range(4.82,4.95,travel);
+ plate.style.opacity=1-.84*range(4.03,4.78,travel);
 }
-const touch=matchMedia('(pointer:coarse)').matches;
 // Each scene has one gesture. The hint shows only while that scene is at rest.
 const cues={
+ 0:[['اسحب القارورة جانبًا لقراءة التركيبة','Drag the vial sideways to read the formula'],['اسحب القارورة جانبًا لقراءة التركيبة','Drag the vial sideways to read the formula']],
  1:[['المس العدسة لتقترب','Tap the lens to look closer'],['انقر على العدسة لتقترب','Click the lens to look closer']],
  2:[['المس الميكروفون','Tap the microphone'],['انقر على الميكروفون','Click the microphone']],
  3:[['اسحب ذرّة ثم أفلتها','Drag an atom, then let go'],['اسحب ذرّة ثم أفلتها','Drag an atom, then let go']],
@@ -137,5 +163,8 @@ localize();
 new ResizeObserver(measure).observe($('main'));
 addEventListener('scroll',schedule,{passive:true});
 addEventListener('resize',measure);
+addEventListener('pageshow',measure);
+addEventListener('stage-ready',schedule);
+addEventListener('motion-ready',schedule);
 reduced.addEventListener('change',schedule);
 document.fonts.ready.then(measure);

@@ -14,15 +14,16 @@
 <link rel="preload" as="font" href="assets/plex.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/Black.woff2" type="font/woff2" crossorigin>
 <link rel="icon" href="assets/mark.png">
-<link rel="stylesheet" href="style.css?v=10">
-<link rel="stylesheet" href="studio.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="studio.css?v=11">
+<link rel="preload" as="image" href="assets/pnu.svg">
 <link rel="modulepreload" href="assets/engine.js">
 <script src="icons.js?v=3" defer></script>
-<script src="interaction.js?v=10" defer></script>
-<script src="app.js?v=10" defer></script>
-<script src="bubbles.js?v=10" defer></script>
-<script src="cards.js?v=10" defer></script>
-<script src="motion.js?v=10" type="module"></script>
+<script src="interaction.js?v=11" defer></script>
+<script src="app.js?v=11" defer></script>
+<script src="bubbles.js?v=11" defer></script>
+<script src="cards.js?v=11" defer></script>
+<script src="motion.js?v=11" type="module"></script>
 </head>
 <body>
 <header>
@@ -56,6 +57,14 @@
   <div class="undertow"></div>
 </div>
 <main>
+  <aside class="formula" aria-hidden="true">
+    <div class="wrap"><div class="copy">
+      <div class="eyebrow"><bdi dir="ltr">MOREXA13<sup>®</sup></bdi></div>
+      <p class="active" data-en="Active ingredient">المادة الفعّالة</p>
+      <h2 data-en="Your participation">مشاركتك</h2>
+      <p data-en="Ask a question, try a prototype or introduce yourself. Each dose starts with you.">سؤال تطرحه، تجربة تخوضها، أو حوار تبدأه. هكذا تكتمل تركيبة المؤتمر.</p>
+    </div></div>
+  </aside>
   <section id="conference">
     <span class="tilt-tip" data-en="Tap the vial and tilt your device">المس القارورة وأمِل جهازك</span>
     <div class="wrap">
@@ -70,7 +79,7 @@
   <section id="science">
     <div class="wrap">
       <div class="copy">
-        <div class="eyebrow" data-en="Research">البحث العلمي</div>
+        <div class="eyebrow"><bdi>I</bdi><span data-en="A dose of knowledge">جرعة المعرفة</span></div>
         <h2><span data-en="Science">الجلسات</span> <span data-en="sessions">العلمية</span></h2>
         <p data-en="How does a study change a pharmacist’s decision? Follow a research question from the first hypothesis to a case in the clinic.">كيف تغيّر نتيجة دراسة قرار الصيدلي؟ تتبّع مع الباحثين سؤالًا يبدأ في المختبر ويصل إلى العيادة.</p>
       </div>
@@ -79,7 +88,7 @@
   <section id="experts">
     <div class="wrap">
       <div class="copy">
-        <div class="eyebrow" data-en="Career paths">المسارات المهنية</div>
+        <div class="eyebrow"><bdi>II</bdi><span data-en="A dose of curiosity">جرعة الفضول</span></div>
         <h2><span data-en="Meet the">لقاءات</span> <span data-en="experts">الخبراء</span></h2>
         <p data-en="What does a pharmacist’s day look like in your field of interest? Ask someone in that role which skill they wish they had learned before graduation.">كيف يبدو يوم الصيدلي في التخصّص الذي تفكّر فيه؟ اسأل من يعمل فيه عن مهارة تمنّى لو تعلّمها قبل التخرّج.</p>
       </div>
@@ -88,7 +97,7 @@
   <section id="exhibition">
     <div class="wrap">
       <div class="copy">
-        <div class="eyebrow" data-en="Hands-on activities">الأنشطة التفاعلية</div>
+        <div class="eyebrow"><bdi>III</bdi><span data-en="A dose of innovation">جرعة الابتكار</span></div>
         <h2><span data-en="The">المعرض</span> <span data-en="exhibition">المصاحب</span></h2>
         <p data-en="Try an exhibit and ask the team what changed between their first prototype and the version in your hands.">جرّب ما تعرضه الفرق في الأجنحة، واسألهم عمّا تغيّر بين النموذج الأول والنسخة التي بين يديك.</p>
       </div>
@@ -97,7 +106,7 @@
   <section id="connections">
     <div class="wrap">
       <div class="copy">
-        <div class="eyebrow" data-en="Community">مجتمع الصيدلة</div>
+        <div class="eyebrow"><bdi>IV</bdi><span data-en="A dose of collaboration">جرعة التعاون</span></div>
         <h2><span data-en="Professional">التواصل</span> <span data-en="connections">المهني</span></h2>
         <p data-en="What are you working on right now? Ask a fellow attendee between sessions. You may find someone tackling the same question from a different angle.">«على أي مشروع تعمل الآن؟» ابدأ بهذا السؤال بين جلستين. قد تلتقي بشخص يبحث في المسألة نفسها من زاوية مختلفة.</p>
       </div>

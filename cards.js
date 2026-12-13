@@ -5,6 +5,12 @@
  const fields=$('.fields'),name=$('#guest'),position=$('#affiliation'),role=$('#role'),custom=$('#custom'),status=$('#status');
  const themes=[0,2,3,4,1],titles=[['القارورة','Vial'],['الميكروفون','Microphone'],['الجزيء','Molecule'],['الحلقات','Rings'],['المجهر','Microscope']];
  const assets=themes.map(n=>art[n]),mark=$('.signature img');
+ const university=new Image();
+ university.src='assets/pnu.svg';
+ const emblem=document.createElement('canvas');
+ emblem.width=emblem.height=320;
+ const foil=emblem.getContext('2d');
+ let saveTimer;
  let theme=0,photo=null,panX=0,panY=0,scale=1,drag,version=0,saved,automatic=true;
  const native=!!(navigator.share&&navigator.canShare?.({files:[new File(['a'],'image.png',{type:'image/png'})]}));
  const ping=()=>window.dispatchEvent(new Event('cardaction'));
@@ -32,22 +38,22 @@
   let h=2166136261;for(const ch of key){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}
   return String((h>>>0)%9000+1000);
  }
- function seal(x,y,r,turn){
-  // Foil seal: a conic spectrum that turns with tilt and in the video.
-  g.save();g.translate(x,y);
-  let fill;
-  if(g.createConicGradient){
-   fill=g.createConicGradient(turn,0,0);
-   const stops=gilded?['#fff1c4','#d89b3c','#ffe7a8','#a86f22','#fff1c4']:['#ff9ad8','#8cf3ff','#c4ff9e','#ffe08a','#c3a6ff','#ff9ad8'];
-   stops.forEach((c,i)=>fill.addColorStop(i/(stops.length-1),c));
-  }else{fill=gilded?'#e9bf6c':'#bfe9e6'}
-  g.beginPath();
-  for(let i=0;i<48;i++){const a=i/48*Math.PI*2,q=i%2?r*.93:r;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}
-  g.closePath();g.fillStyle=fill;g.fill();
-  g.beginPath();g.arc(0,0,r*.74,0,Math.PI*2);g.fillStyle='rgba(0,28,34,.86)';g.fill();
-  g.strokeStyle=fill;g.lineWidth=2;g.beginPath();g.arc(0,0,r*.66,0,Math.PI*2);g.stroke();
-  g.restore();
-  text('XIII',x,y+r*.24,r*1.2,r*.66,gilded?'#ffe7a8':'#f6d59e','Campaign',600);
+ // Apply foil only to the transparent paths of PNU's circular monogram.
+ function universityMark(x,y,diameter,tier,phase){
+  if(!university.naturalWidth)return;
+  foil.clearRect(0,0,320,320);
+  foil.drawImage(university,0,0,320,320);
+  foil.globalCompositeOperation='source-in';
+  const spot=phase<0?.39:.5-.27*Math.cos(phase*2*Math.PI);
+  const finish=foil.createLinearGradient(0,0,320,186);
+  const metal=gilded?'#eeb452':tier.edge;
+  finish.addColorStop(0,metal);
+  finish.addColorStop(spot,gilded?'#ffefbc':'#f7fff9');
+  finish.addColorStop(spot+.19,metal);
+  finish.addColorStop(1,gilded?'#ffdd88':'#edfefb');
+  foil.fillStyle=finish;foil.fillRect(0,0,320,320);
+  foil.globalCompositeOperation='source-over';
+  g.drawImage(emblem,x-diameter/2,y-diameter/2,diameter,diameter);
  }
  function box(x,y,w,h,r){if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
  function draw(phase){
@@ -84,8 +90,10 @@
   text(guest,540,965,936,91,white,/[\u0600-\u06FF]/.test(guest)?'Title':'Manrope');
   if(position.value.trim())text(position.value.trim(),540,1053,935,43,'#c1e3de','Plex',500);
   else text(fmt('أكثر من صيدلي','More Than Pharmacist'),540,1053,925,45,'#c1e3de','Plex',500);
+  const threads=g.createLinearGradient(0,0,869,0);
+  threads.addColorStop(0,tier.lines);threads.addColorStop(.78,tier.lines);threads.addColorStop(1,'rgba(0,0,0,0)');
   for(let n=0;n<16;n++){
-    g.strokeStyle=tier.lines;g.lineWidth=1.25;g.beginPath();g.moveTo(-6,1107+n*7);
+    g.strokeStyle=threads;g.lineWidth=1.25;g.beginPath();g.moveTo(-6,1107+n*7);
     g.bezierCurveTo(273,1340-n*12,768,994+n*14,1090,1181-n*4);g.stroke();
   }
   text('#MTP13',67,1281,260,35,gold,'Manrope',700,'left');
@@ -100,19 +108,21 @@
   g.fillStyle='rgba(0,22,26,.62)';g.strokeStyle=tier.edge;g.lineWidth=2;
   g.beginPath();box(64,66,width,52,26);g.fill();g.stroke();
   g.fillStyle=tier.edge;g.textAlign='left';g.fillText(label,90,101);g.restore();
-  text('Nº '+serial()+' · XIII',67,160,330,28,'#d8ece8','Manrope',600,'left');
-  seal(960,1180,52,phase<0?-.6:phase*Math.PI*2);
+  g.save();g.fillStyle='rgba(0,26,28,.78)';g.beginPath();box(65,127,264,48,10);g.fill();g.restore();
+  text('LOT  XIII–'+serial(),197,161,243,28,'#f5fffc','Manrope',700);
+  universityMark(937,1167,151,tier,phase);
   if(phase>=0){
    // A light band crosses the card once per loop.
-   const x=-600+phase*2400;
-   const band=g.createLinearGradient(x-260,0,x+260,520);
+   const x=-720+phase*2440;
+   const band=g.createLinearGradient(x-215,0,x+245,130);
    band.addColorStop(0,'rgba(255,255,255,0)');band.addColorStop(.5,gilded?'rgba(255,232,170,.33)':'rgba(220,255,248,.26)');band.addColorStop(1,'rgba(255,255,255,0)');
    g.save();g.globalCompositeOperation='lighter';g.fillStyle=band;g.fillRect(0,0,1080,1350);g.restore();
    return;
   }
   poster.getContext('2d').drawImage(screen,0,0);
   const id=++version;saved=null;
-  if(modal.open)screen.toBlob(blob=>{if(id===version&&blob)saved=new File([blob],'MTP-XIII.png',{type:'image/png'})},'image/png');
+  clearTimeout(saveTimer);
+  if(modal.open)saveTimer=setTimeout(()=>screen.toBlob(blob=>{if(id===version&&blob)saved=new File([blob],'MTP-XIII.png',{type:'image/png'})},'image/png'),105);
  }
  const swatches=themes.map((_,index)=>{
   const btn=document.createElement('button');
@@ -121,6 +131,10 @@
   $('#themes').append(btn);return btn;
  });
  function update(){
+  if($('#gold-toggle')){
+   $('#gold-toggle').setAttribute('aria-pressed',String(gilded));
+   label('#gold-toggle',fmt('النسخة الذهبية','Gold edition'));
+  }
   status.textContent='';
   swatches.forEach((btn,i)=>{btn.setAttribute('aria-pressed',i===theme);btn.setAttribute('aria-label',fmt(...titles[i]))});
   $('#custom-label').hidden=role.selectedIndex!==8;
@@ -149,7 +163,7 @@
    btn.onclick=()=>{gilded=!gilded;ping();$$('.foil').forEach(el=>el.classList.toggle('gilded',gilded));update()};
    $('#themes').append(btn);
   }
-  draw();
+  update();
  }
  addEventListener('goldedition',gild);
  // Foil follows device tilt; on desktop it follows the pointer over the card.
@@ -160,7 +174,7 @@
  for(const el of $$('.foil'))el.addEventListener('pointerleave',()=>hover=null);
  (function shimmer(){
   requestAnimationFrame(shimmer);
-  if(!modal.open&&!document.body.classList.contains('at-end'))return;
+  if(reduced.matches||document.hidden||(!modal.open&&!document.body.classList.contains('at-end')))return;
   const v=window.vialInput||{x:0,y:0};
   const tx=hover?hover[0]:.5+v.x*.5,ty=hover?hover[1]:.5+v.y*.5;
   const nx=fx+(tx-fx)*.12,ny=fy+(ty-fy)*.12;
@@ -168,10 +182,10 @@
   fx=nx;fy=ny;
   for(const el of $$('.foil')){el.style.setProperty('--fx',fx.toFixed(3));el.style.setProperty('--fy',fy.toFixed(3))}
  })();
- for(const img of [...assets,mark])img.addEventListener('load',draw);
+ for(const img of [...assets,mark,university])img.addEventListener('load',draw);
  document.fonts.ready.then(draw);
  $$('[data-edit]').forEach(button=>button.addEventListener('click',()=>{
-   ping();modal.showModal();modal.scrollTop=0;update();
+   $('.gold-reveal').hidden=true;ping();modal.showModal();modal.scrollTop=0;update();
  }));
  $$('dialog').forEach(d=>{
   d.querySelector('.dismiss').onclick=()=>d.close();
@@ -211,6 +225,9 @@
  };
  screen.onlostpointercapture=screen.onpointerup=screen.onpointercancel=()=>drag=null;
  function valid(){
+  if(!university.naturalWidth||!assets[theme].naturalWidth||!mark.naturalWidth){
+   status.textContent=fmt('انتظر اكتمال تحميل الشعار والصورة.','Wait for the logo and artwork to load.');return false;
+  }
   const missing=!name.value.trim()?name:role.selectedIndex===8&&!custom.value.trim()?custom:null;
   if(missing){status.textContent=fmt('أكمل الاسم وصفة المشاركة أولًا.','Enter your name and role first.');missing.focus();return false}
   if(!saved){
@@ -264,40 +281,49 @@
  if(!native)addEventListener('languagechange',()=>$('#share span').textContent=fmt('نسخ الصورة','Copy image'));
  // Animated card: four seconds that loop, encoded on the device.
  const movie=$('#movie'),video=movie.querySelector('video'),bar=movie.querySelector('progress'),note=$('#encoding');
- let clipFile=null,clipUrl=null;
- async function encodeFrames(canvas,count,fps,paint,progress){
+ let clipFile=null,clipUrl=null,job=0;
+ async function encodeFrames(canvas,count,fps,paint,progress,ticket){
+  const active=()=>{if(ticket!==job||!movie.open)throw new DOMException('Cancelled','AbortError')};
   const config={codec:'avc1.640028',width:canvas.width,height:canvas.height,bitrate:7e6,framerate:fps};
   if(window.VideoEncoder&&(await VideoEncoder.isConfigSupported(config).catch(()=>({}))).supported){
    const {Muxer,ArrayBufferTarget}=await import('./assets/mux.js');
    const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:canvas.width,height:canvas.height},fastStart:'in-memory'});
    let failure=null;
    const enc=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>failure=e});
+   try{
    enc.configure(config);
    for(let i=0;i<count;i++){
-    if(failure)throw failure;
+    active();if(failure)throw failure;
     paint(i/count);
     const frame=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
     enc.encode(frame,{keyFrame:i%fps===0});frame.close();
     progress((i+1)/count);
-    while(enc.encodeQueueSize>3)await new Promise(r=>setTimeout(r,8));
+    while(enc.encodeQueueSize>3){active();if(failure)throw failure;await new Promise(r=>setTimeout(r,8))}
     if(i%6===0)await new Promise(r=>setTimeout(r));
    }
-   await enc.flush();if(failure)throw failure;muxer.finalize();
+   await enc.flush();active();if(failure)throw failure;muxer.finalize();
    return new File([muxer.target.buffer],'MTP-XIII.mp4',{type:'video/mp4'});
+   }catch(e){if(e.name==='AbortError')throw e}
+   finally{if(enc.state!=='closed')enc.close()}
   }
   // Fallback: record the canvas in real time.
   const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported?.(t));
   if(!type||!canvas.captureStream)throw new Error('unsupported');
   const stream=canvas.captureStream(fps),rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:7e6}),parts=[];
   rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  let failed=false;rec.onerror=()=>{failed=true};
   const done=new Promise(r=>rec.onstop=r);
+  try{
+  paint(0);
   rec.start();const start=performance.now(),span=count/fps*1000;
   await new Promise(resolve=>{(function tick(){
    const t=(performance.now()-start)/span;
-   if(t>=1){resolve();return}
+   if(t>=1||ticket!==job||failed){resolve();return}
    paint(t);progress(t);requestAnimationFrame(tick);
   })()});
-  rec.stop();await done;stream.getTracks().forEach(t=>t.stop());
+  if(rec.state!=='inactive')rec.stop();await done;active();
+  if(failed||!parts.length)throw new Error('Recording unavailable');
+  }finally{stream.getTracks().forEach(t=>t.stop())}
   const ext=type.includes('mp4')?'mp4':'webm';
   return new File(parts,'MTP-XIII.'+ext,{type:type.split(';')[0]});
  }
@@ -306,20 +332,22 @@
   clipFile=null;if(clipUrl)URL.revokeObjectURL(clipUrl);
   video.hidden=true;bar.hidden=false;bar.value=0;movie.querySelector('.publish').hidden=true;
   note.textContent=fmt('نجهّز بطاقتك المتحركة…','Making your animated card…');
-  movie.showModal();
+  const ticket=++job;movie.showModal();
   const stage=document.createElement('canvas');stage.width=1080;stage.height=1350;
   const out=stage.getContext('2d'),own=g;
   try{
-   clipFile=await encodeFrames(stage,120,30,t=>{g=out;draw(t);g=own},v=>bar.value=v);
+   const file=await encodeFrames(stage,120,30,t=>{g=out;try{draw(t)}finally{g=own}},v=>bar.value=v,ticket);
+   if(ticket!==job)return;
+   clipFile=file;
    clipUrl=URL.createObjectURL(clipFile);
    video.src=clipUrl;video.hidden=false;video.play().catch(()=>{});
    const a=movie.querySelector('a');a.href=clipUrl;a.download=clipFile.name;
    movie.querySelector('.publish').hidden=false;bar.hidden=true;
    note.textContent=fmt('بطاقتك جاهزة. شاركها أو نزّلها.','Your card is ready. Share or download it.');
   }catch{
-   g=own;bar.hidden=true;
+   if(ticket!==job)return;g=own;bar.hidden=true;
    note.textContent=fmt('هذا المتصفح لا يدعم إنشاء الفيديو. احفظ البطاقة كصورة.','This browser cannot make the video. Save the card as an image instead.');
-  }finally{g=own;draw()}
+  }finally{g=own;stage.width=stage.height=1;if(ticket===job)draw()}
  };
  $('#send-movie').onclick=async()=>{
   if(!clipFile)return;
@@ -328,7 +356,10 @@
    try{await navigator.share({files:[clipFile],text:message})}catch{}
   }else movie.querySelector('a').click();
  };
- movie.addEventListener('close',()=>video.pause());
+ movie.addEventListener('close',()=>{
+  job++;video.pause();video.removeAttribute('src');video.load();
+  if(clipUrl)URL.revokeObjectURL(clipUrl);clipFile=clipUrl=null;
+ });
  addEventListener('languagechange',()=>{label('#movie .dismiss',fmt('إغلاق','Close'))});
  translate();
  gild();

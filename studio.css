@@ -237,3 +237,56 @@ footer{transition:opacity .26s}
 #animate svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
 #animate svg path{fill:currentColor;stroke:none}
 .scene.diving #volume{-webkit-mask-image:radial-gradient(closest-side,#000 calc(150% - var(--dive)*112%),#0000 calc(150% - var(--dive)*50%));mask-image:radial-gradient(closest-side,#000 calc(150% - var(--dive)*112%),#0000 calc(150% - var(--dive)*50%))}
+
+/* Keep the stage pinned in the compositor, independent of Safari's collapsing toolbar. */
+main>section:not(:last-child){margin-bottom:14svh}
+#conference,#connections{margin-bottom:45svh}
+#card{min-height:100dvh}
+.pin,.formula{position:fixed;inset:0;display:flex;align-items:center;padding-block:inherit;pointer-events:none;opacity:0;visibility:hidden}
+.pin{will-change:transform,opacity}
+.pin button{pointer-events:auto}
+.formula{padding-block:calc(var(--head) + 25px) calc(var(--foot) + 18px)}
+.formula .active{margin-top:26px;color:var(--gold);font-size:clamp(20px,1.8vw,28px)}
+.formula h2{margin:.08em 0 .3em}
+.eyebrow>bdi:has(+span){font:600 1.33em/1 Campaign;letter-spacing:.025em;border-inline-end:1px solid #eacd977d;padding-inline-end:14px}
+[lang=en] .eyebrow>bdi:has(+span){border-inline-end:1px solid #eacd977d}
+.poster.foil{opacity:var(--unfold,1);transition:none;transform:perspective(1200px) rotateY(calc(78deg - 68deg * var(--unfold,1))) rotateZ(-5deg) scale(calc(.58 + .42 * var(--unfold,1)))}
+.poster.foil:hover{rotate:2deg}
+#card h2,[lang=en] #card h2{font-size:clamp(42px,5.6vw,100px);text-wrap:balance;line-height:1.24}
+@media(max-width:1080px) and (orientation:portrait){
+ .formula{padding-block:calc(var(--head) + var(--art)) calc(var(--foot) + 14px)}
+ .formula .active{font-size:18px;margin-top:12px}
+ #card h2,[lang=en] #card h2{font-size:clamp(28px,8vw,63px);white-space:normal}
+}
+@media(max-height:610px) and (orientation:landscape){
+ .formula{padding-block:var(--head) var(--foot)}
+ .formula .active{margin-top:8px}
+ #card h2,[lang=en] #card h2{font-size:clamp(24px,4.5vw,44px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .poster.foil{transform:none}
+ .foil::after{opacity:.12}
+}
+.scene.diving #volume{
+  -webkit-mask-image:radial-gradient(closest-side,#000 calc(115% - var(--soft)*68%),#0000 calc(128% - var(--soft)*29%));
+  mask-image:radial-gradient(closest-side,#000 calc(115% - var(--soft)*68%),#0000 calc(128% - var(--soft)*29%));
+}
+.scene.dimensional+main .pin{backface-visibility:hidden}
+.networks button{padding-inline:8px;gap:6px}
+.networks svg{min-width:15px}
+#card .copy p,#card .primary{opacity:var(--invitation,1)}
+body:has(.gold-reveal:not([hidden])) footer{visibility:hidden}
+.gold-reveal{bottom:calc(15px + env(safe-area-inset-bottom));max-width:94vw;white-space:normal;line-height:1.4}
+.gold-reveal span{text-align:start}
+#conference{cursor:grab;user-select:none;-webkit-user-select:none}
+#conference:active{cursor:grabbing}
+@media(max-width:1080px) and (orientation:portrait){
+ .touch-cue{left:50%;top:calc(var(--head) + var(--art) - 9px);bottom:auto}
+}
+@media(max-height:600px) and (orientation:landscape){
+ .touch-cue{bottom:calc(var(--foot) - 4px);font-size:12px}
+}
+@media(max-width:430px){
+  .networks button{font-size:14px}
+  .networks .lucide{flex:none}
+}

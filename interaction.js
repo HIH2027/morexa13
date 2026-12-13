@@ -189,6 +189,7 @@
   finally{
    setTimeout(()=>splash(.62),100);
    document.body.classList.add('interacted');
+   window.dispatchEvent(new Event('motion-ready'));
    if(!optin)pending=false;
   }
  }
