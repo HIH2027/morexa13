@@ -118,9 +118,21 @@ function render(time){
     content.style.visibility=visible>0?'visible':'hidden';
     if(i===count-1)content.inert=visible<.5;
   }
+  const cueAt=Math.round(travel),near=Math.abs(travel-cueAt)<.13&&cues[cueAt];
+  const cue=$('.touch-cue');
+  if(near){const text=t(...cues[cueAt][touch?0:1]);if(cue.textContent!==text)cue.textContent=text}
+  cue.classList.toggle('on',!!near&&!reduced.matches);
   $('#volume').style.opacity=1-clamp((travel-4.14)*3.25);
   $('.stage').style.opacity=1-.84*clamp((eased-4)*1.24);
 }
+const touch=matchMedia('(pointer:coarse)').matches;
+// Each scene has one gesture. The hint shows only while that scene is at rest.
+const cues={
+ 1:[['المس العدسة لتقترب','Tap the lens to look closer'],['انقر على العدسة لتقترب','Click the lens to look closer']],
+ 2:[['المس الميكروفون','Tap the microphone'],['انقر على الميكروفون','Click the microphone']],
+ 3:[['اسحب ذرّة ثم أفلتها','Drag an atom, then let go'],['اسحب ذرّة ثم أفلتها','Drag an atom, then let go']],
+ 4:[['المس الحلقتين','Tap the rings'],['انقر على الحلقتين','Click the rings']]
+};
 localize();
 new ResizeObserver(measure).observe($('main'));
 addEventListener('scroll',schedule,{passive:true});

@@ -13,8 +13,8 @@ void main(){
 const fragmentShader=`
 varying vec3 N,P,L;
 varying vec2 U;
-uniform sampler2D paper;
-uniform float kind,level,clock,swirl,tilt,depth,cut;
+uniform sampler2D paper,stamp;
+uniform float kind,level,clock,swirl,tilt,depth,cut,beam,burst,gild;
 float glow(float x,float w){return exp(-x*x/(w*w));}
 float rand(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 studio(vec3 r,float blur){
@@ -67,10 +67,30 @@ void main(){
   c+=f*vec3(.52,.91,.78)+1.7*shine;
   c+=glow(L.y+1.51,.013)*vec3(.72,.97,.95);
   c*=1.-.68*glow(L.y+1.547,.018);
+  // Suspended bubbles move up to the surface in gravity space.
+  if(h<.0&&L.y>-1.49){
+   vec2 q=vec2(P.x,h)*12.;
+   q.y-=clock*1.4+swirl*.45;
+   q.x+=sin(q.y*.5+clock)*.21;
+   vec2 cell=floor(q);float seed=rand(cell);
+   vec2 b=fract(q)-.5;
+   float radius=.08+.21*seed, dist=length(b);
+   float density=step(seed,.055+.53*burst);
+   c+=vec3(.56,.96,.92)*density*(.69*glow(dist-radius,.033)+glow(length(b-vec2(-.42,.61)*radius),.059));
+   c=mix(c,vec3(1.,.69,.15)*dot(c,vec3(.38,.73,.24)),gild*.83);
+  }
  }else if(kind==1.){
   vec3 printColor=texture2D(paper,U).rgb;
   c=printColor*(.78+.32*key)+s*.057+s*f*.16+.06*shine;
   c+=(grain-.5)*.032;
+ }else if(kind==8.){
+  vec2 p=vec2(fract(U.x+.5),U.y);
+  float mark=texture2D(stamp,p).r;
+  float band=glow(L.x+.23*L.y-beam,.21);
+  vec3 metal=studio(r,.16)*.57+vec3(.23,.25,.25)+key*.19;
+  metal=mix(metal,vec3(dot(metal,vec3(.27,.46,.27))),.77);
+  c=metal*(1.-mark*.72)+vec3(.94,.62,.17)*mark*(.51+1.27*band)
+    +band*vec3(.62,.46,.23)*(.5+mark)+.038*(grain-.5);
  }else if(kind==2.||kind==3.){
   float brush=rand(vec2(floor(U.y*290.),1.));
   c=studio(r,.23)*.65+vec3(.16,.2,.21)+key*.18+.22*shine;
@@ -119,8 +139,16 @@ function labelTexture(){
  const texture=new T.CanvasTexture(sheet);texture.anisotropy=4;
  return texture;
 }
+function foilStamp(){
+ const c=document.createElement('canvas');c.width=2048;c.height=192;
+ const g=c.getContext('2d');g.fillStyle='black';g.fillRect(0,0,c.width,c.height);
+ g.font='bold 134px Georgia,serif';g.textAlign='center';g.fillStyle='white';
+ g.fillText('XIII',1024,146);
+ for(const x of [677,1191])g.fillRect(x,95,180,4);
+ return new T.CanvasTexture(c);
+}
 export function build(){
- const common={clock:{value:0},level:{value:.38},swirl:{value:0},tilt:{value:0},depth:{value:0},paper:{value:labelTexture()}};
+ const common={clock:{value:0},level:{value:.38},swirl:{value:0},tilt:{value:0},depth:{value:0},paper:{value:labelTexture()},stamp:{value:foilStamp()},beam:{value:0},burst:{value:0},gild:{value:0}};
  const groups=[],parts=[];
  const G=(parent,x=0,y=0,z=0)=>{
   const group=new T.Group();group.position.set(x,y,z);parent?.add(group);return group;
@@ -150,6 +178,7 @@ export function build(){
  const wrap=add(vial,new T.CylinderGeometry(.955,.955,1.245,128,1,true,-Math.PI),1,0,-.39);
  const lid=part(vial,0,1.18,0,[0,.87,0]);
  lathe(lid,2,[[.001,0],[.551,0],[.598,.01],[.622,.033],[.629,.068],[.629,.30],[.619,.33],[.585,.345],[.001,.345]]);
+ add(lid,new T.CylinderGeometry(.631,.631,.26,96,1,true),8,0,.179);
  cyl(lid,5,.608,.02,0,.352);
  lathe(lid,4,[[.002,.36],[.602,.36],[.627,.374],[.632,.397],[.632,.485],[.62,.504],[.59,.52],[.001,.52]]);
  cyl(lid,3,.45,.012,0,.524);
@@ -190,16 +219,22 @@ export function build(){
  const grille=part(mic,0,1.09,0,[0,.86,0]);
  orb(grille,6,.605,0,0,0).scale.y=1.13;cyl(grille,2,.608,.083,0,0);cyl(grille,5,.61,.03,0,0);
  const molecule=model();
+ const atoms=[],bonds=[];
  const nodes=[[0,0,.2],[-1.24,.41,.22],[1.23,.53,-.16],[-.34,1.04,-.18],[.37,1.48,.06],[-.55,-1.03,-.13],[-1.22,-1.34,.25],[.77,-.81,.37],[1.28,-1.15,-.18]];
  nodes.forEach(([x,y,z],i)=>{
   const atom=part(molecule,x,y,z,[x*.65,y*.65,z*2]);
   orb(atom,[7,4,7,7,3,7,3,4,3][i],[.48,.31,.36,.32,.225,.31,.19,.33,.21][i],0,0,0);
-  if(i)rod(molecule,3,.061,nodes[[0,0,0,0,3,0,5,0,7][i]],nodes[i]);
+  atoms.push(atom);
+  if(i){
+   const parent=[0,0,0,0,3,0,5,0,7][i];
+   const bar=rod(molecule,3,.061,nodes[parent],nodes[i]);
+   bonds.push({bar,i,parent,length:bar.geometry.parameters.height});
+  }
  });
  const rings=model();
  const first=part(rings,-.45,.34,0,[-.9,.6,0]);
  const second=part(rings,.45,-.34,0,[.9,-.6,0]);
  add(first,new T.TorusGeometry(.971,.229,36,96),7).rotation.set(.39,.66,.2);
  add(second,new T.TorusGeometry(.971,.224,36,96),3).rotation.set(-.40,-.85,-.14);
- return {groups,parts,common,wrap};
+ return {groups,parts,common,wrap,eye,grille,atoms,bonds,first,second,lid};
 }

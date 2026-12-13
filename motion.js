@@ -1,5 +1,6 @@
 import * as T from './assets/engine.js';
-import {build} from './models.js?v=4';
+import {build} from './models.js?v=10';
+import {opticalField,finale,interactiveParts} from './journey.js?v=10';
 
 const canvas=document.querySelector('#volume');
 const scene=document.querySelector('.scene');
@@ -7,7 +8,7 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const input=window.vialInput;
 const clip=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>clip(x)**2*(3-2*clip(x));
-const samples=7000;
+const samples=matchMedia('(pointer:coarse)').matches?4800:6800;
 
 function shell(model){
  model.updateMatrixWorld(true);
@@ -73,7 +74,7 @@ function cloud(models){
  });
  const points=new T.Points(geometry,material);points.frustumCulled=false;
  let last=-1;
- return {points,update(index,f,px){
+ return {points,shapes,update(index,f,px){
   points.visible=index<4&&f>.1&&f<.91;
   if(!points.visible)return;
   if(index!==last){
@@ -92,24 +93,32 @@ async function init(){
  renderer.setClearColor(0x0,0);
  const world=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.1,45);
  camera.position.z=9.5;
- const {groups,common,parts}=build();
+ const kit=build(),{groups,common,parts}=kit;
  groups.forEach(obj=>world.add(obj));
  const particles=cloud(groups);world.add(particles.points);
+ const field=opticalField(world);
+ const finish=finale(world,groups,particles.shapes,samples);
+ const interact=interactiveParts(world,kit,canvas);
+ const r=(a,b,x)=>smooth((x-a)/(b-a));
  const poses=[[-.115,0,-.254],[.08,-.43,-.086],[-.14,.05,-.40],[.045,-.15,.105],[.08,.06,.063]];
- let size=0;
+ let size=0,limit=matchMedia('(pointer:coarse)').matches?960:1220;
  function resize(){
-  size=Math.max(1,Math.min(1296,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,2.15))));
-  renderer.setSize(size,size,false);
+  const next=Math.max(1,Math.min(limit,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,2))));
+  if(size!==next){size=next;renderer.setSize(size,size,false)}
  }
  resize();
  new ResizeObserver(resize).observe(canvas);
+ let lensAt=-5000;addEventListener('inspectlens',()=>lensAt=performance.now());
  let last=0,raf,age=0,prev=-1,px=0,py=0,wave=0,speed=0,started=false;
  function frame(ms){
   raf=requestAnimationFrame(frame);
   const pos=window.journeyProgress||0,calm=motion.matches;
-  if(pos>=4.99||document.querySelector('dialog[open]')||((pos===prev)&&((calm&&started)||ms-last<31)))return;
+  if(pos>=4.99||document.querySelector('dialog[open]')||((pos===prev)&&((calm&&started)||ms-last<30)))return;
   const dt=Math.min(.048,(ms-last)/1000||.016);last=ms;age+=dt;
   const a=Math.min(4,Math.floor(pos)),f=pos-a;
+  const entry=a<2&&!calm;
+  const zoom=entry?r(.035,.48,f):0;
+  const depth=entry?r(.26,.47,f)*(1-r(.56,.8,f)):0;
   const move=1-Math.exp(-dt*7);
   const aimX=calm?0:input.x+input.drag,aimY=calm?0:input.y;
   speed+=((aimX-px)*.26+input.kick*.08-wave)*112*dt;
@@ -134,12 +143,50 @@ async function init(){
   for(const {o,start,travel,i} of parts){
    if(groups[i].visible)o.position.copy(start).addScaledVector(travel,smooth(Math.abs(pos-i)/.55));
   }
-  common.level.value=groups[0].position.y+.416;
+  if(entry&&f<.58){
+   const obj=groups[a];
+   obj.visible=f<.51;
+   obj.scale.setScalar(a===0?1:.96);
+   obj.cut.value=r(.403,.502,f);
+   if(a===0){
+    // Level the vial and lower it so the camera passes through the liquid above the label.
+    obj.rotation.set((-.115+.14*py+.057*pulse)*(1-zoom),(px*.34+.09*Math.cos(age*.76))*(1-zoom)+.5*zoom,(-.254-.15*px+pulse*.05)*(1-zoom));
+    obj.position.set(.08*px*(1-zoom),(pulse*.057-.1*py)*(1-zoom)-.62*zoom,8.74*zoom);
+    kit.lid.position.y=1.18;
+   }else{
+    // Rotate the actual eyepiece onto the view axis before travelling through it.
+    const align=r(.015,.29,f);
+    const angle=-.38;
+    obj.rotation.order='XYZ';
+    obj.rotation.set(.08+.14*py+.057*pulse,-.43+px*.33+Math.cos(age*.76)*.1,-.086-.15*px+pulse*.05);
+    obj.quaternion.slerp(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-angle)
+      .premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI/2)),align);
+    for(const part of parts)if(part.i===1)part.o.position.copy(part.start);
+    obj.position.set(0,0,0);
+    const front=kit.eye.localToWorld(new T.Vector3(0,.833,0));
+    obj.position.set(-front.x*align,-front.y*align,zoom*(9.53-front.z));
+   }
+  }
+  common.level.value=groups[0].position.y+.424;
   common.clock.value=calm?0:age;
-  common.tilt.value=Math.max(-.55,Math.min(.55,wave+px*.23));
+  common.tilt.value=Math.max(-.55,Math.min(.55,wave+px*.36));
   common.depth.value=py*.16;
   common.swirl.value=calm?0:Math.min(1,Math.abs(wave)*3+Math.abs(speed)*.39+Math.abs(input.kick));
-  particles.update(a,f,size/610);
+  common.beam.value=calm?.05:Math.sin(age*1.7)*.33+px*.64+wave;
+  common.burst.value=calm?0:clip((input.burstUntil-ms)/1450);
+  common.gild.value=input.gold?1:0;
+  particles.update(a,entry&&f<.55?0:f,size/610);
+  const lens=calm?0:clip(1-(ms-lensAt)/900)*(Math.abs(pos-1)<.25?1:0);
+  field(a===1&&lens>depth?(age*.08)%1:f,Math.max(depth,lens*.8),a===1,age,size,px);
+  const dive=Math.max(depth,lens*.45);
+  scene.style.setProperty('--dive',dive.toFixed(3));scene.classList.toggle('diving',dive>.002);
+  interact(pos,ms,dt,calm);
+  finish(pos-4,age,size);
+  if(pos<.18&&input.gold&&!calm&&input.reveal>ms){
+   const t=1-(input.reveal-ms)/2150;
+   finish(.15+.77*t,age,size);
+   groups[0].cut.value=smooth(t*2)*(1-r(.74,1,t));
+  }
   renderer.render(world,camera);
   if(!started){scene.classList.add('dimensional');started=true}
   prev=pos;

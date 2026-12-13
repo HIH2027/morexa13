@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
- const modal=$('#designer'),screen=$('#print'),g=screen.getContext('2d'),poster=$('.poster canvas');
+ const modal=$('#designer'),screen=$('#print'),poster=$('.poster canvas');
+ let g=screen.getContext('2d');
  const fields=$('.fields'),name=$('#guest'),position=$('#affiliation'),role=$('#role'),custom=$('#custom'),status=$('#status');
  const themes=[0,2,3,4,1],titles=[['القارورة','Vial'],['الميكروفون','Microphone'],['الجزيء','Molecule'],['الحلقات','Rings'],['المجهر','Microscope']];
  const assets=themes.map(n=>art[n]),mark=$('.signature img');
@@ -15,8 +16,44 @@
   do{g.font=weight+' '+height+'px '+font+', Title,Manrope,Plex,sans-serif';height-=2}while(g.measureText(str).width>max&&height>25);
   g.fillText(str,x,y,max);g.restore();
  }
- function draw(){
-  const gold='#f6d59e',white='#fefffa',teal='#001c22';
+ // Each role has its own frame, ribbon and line colour. The gold edition replaces all of them.
+ const tierOf=[0,1,1,2,2,3,4,4,0];
+ const tiers=[
+  {ar:'حضور',en:'ATTENDEE',edge:'#8fdccf',lines:'rgba(143,220,207,.5)'},
+  {ar:'خبير',en:'EXPERT',edge:'#dfe9ee',lines:'rgba(223,233,238,.55)'},
+  {ar:'متحدث',en:'SPEAKER',edge:'#f6d59e',lines:'rgba(240,201,137,.62)',double:true},
+  {ar:'عارض',en:'EXHIBITOR',edge:'#e9b48a',lines:'rgba(233,180,138,.55)'},
+  {ar:'الفريق',en:'TEAM',edge:'#f6d59e',lines:'rgba(240,201,137,.5)'}
+ ];
+ const goldTier={en:'GOLD EDITION',edge:'#ffe3a3',lines:'rgba(255,214,140,.75)',double:true};
+ let gilded=!!window.vialInput?.gold;
+ function serial(){
+  const key=(name.value.trim()||'—')+'|'+role.selectedIndex+'|'+(custom.value.trim());
+  let h=2166136261;for(const ch of key){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}
+  return String((h>>>0)%9000+1000);
+ }
+ function seal(x,y,r,turn){
+  // Foil seal: a conic spectrum that turns with tilt and in the video.
+  g.save();g.translate(x,y);
+  let fill;
+  if(g.createConicGradient){
+   fill=g.createConicGradient(turn,0,0);
+   const stops=gilded?['#fff1c4','#d89b3c','#ffe7a8','#a86f22','#fff1c4']:['#ff9ad8','#8cf3ff','#c4ff9e','#ffe08a','#c3a6ff','#ff9ad8'];
+   stops.forEach((c,i)=>fill.addColorStop(i/(stops.length-1),c));
+  }else{fill=gilded?'#e9bf6c':'#bfe9e6'}
+  g.beginPath();
+  for(let i=0;i<48;i++){const a=i/48*Math.PI*2,q=i%2?r*.93:r;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}
+  g.closePath();g.fillStyle=fill;g.fill();
+  g.beginPath();g.arc(0,0,r*.74,0,Math.PI*2);g.fillStyle='rgba(0,28,34,.86)';g.fill();
+  g.strokeStyle=fill;g.lineWidth=2;g.beginPath();g.arc(0,0,r*.66,0,Math.PI*2);g.stroke();
+  g.restore();
+  text('XIII',x,y+r*.24,r*1.2,r*.66,gilded?'#ffe7a8':'#f6d59e','Campaign',600);
+ }
+ function box(x,y,w,h,r){if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
+ function draw(phase){
+  if(typeof phase!=='number')phase=-1;
+  const tier=gilded?goldTier:tiers[tierOf[role.selectedIndex]];
+  const gold=gilded?'#ffe3a3':'#f6d59e',white='#fefffa',teal=gilded?'#160f05':'#001c22';
   const pic=assets[theme],guest=name.value.trim()||fmt('اسمك هنا','Your name');
   const title=role.selectedIndex===8?custom.value.trim()||fmt('مشارك','Participant'):role.selectedOptions[0].textContent;
   g.fillStyle=teal;g.fillRect(0,0,1080,1350);
@@ -24,6 +61,10 @@
   const fade=g.createLinearGradient(0,487,0,871);
   fade.addColorStop(0,'rgba(0,28,34,0)');fade.addColorStop(.88,teal);fade.addColorStop(1,teal);
   g.fillStyle=fade;g.fillRect(0,487,1080,390);
+  if(gilded){
+   g.save();g.globalCompositeOperation='color';g.fillStyle='rgba(214,160,72,.72)';g.fillRect(0,0,1080,880);g.restore();
+   g.fillStyle=fade;g.fillRect(0,487,1080,390);
+  }
   if(mark.naturalWidth)g.drawImage(mark,669,60,336,149);
   text('XIII',900,321,252,104,gold,'Campaign',600);
   if(photo){
@@ -44,11 +85,31 @@
   if(position.value.trim())text(position.value.trim(),540,1053,935,43,'#c1e3de','Plex',500);
   else text(fmt('أكثر من صيدلي','More Than Pharmacist'),540,1053,925,45,'#c1e3de','Plex',500);
   for(let n=0;n<16;n++){
-    g.strokeStyle='rgba(240,201,137,.61)';g.lineWidth=1.25;g.beginPath();g.moveTo(-6,1107+n*7);
+    g.strokeStyle=tier.lines;g.lineWidth=1.25;g.beginPath();g.moveTo(-6,1107+n*7);
     g.bezierCurveTo(273,1340-n*12,768,994+n*14,1090,1181-n*4);g.stroke();
   }
   text('#MTP13',67,1281,260,35,gold,'Manrope',700,'left');
   text(fmt('جامعة الأميرة نورة بنت عبدالرحمن','Princess Nourah bint Abdulrahman University'),1013,1281,679,33,white,'Plex',500,'right');
+  // Frame, ribbon and serial
+  g.save();g.strokeStyle=tier.edge;g.lineWidth=3;g.globalAlpha=.85;
+  g.beginPath();box(26,26,1028,1298,22);g.stroke();
+  if(tier.double){g.lineWidth=1.2;g.globalAlpha=.6;g.beginPath();box(40,40,1000,1270,14);g.stroke()}
+  g.restore();
+  g.save();g.font='700 25px Manrope,sans-serif';g.letterSpacing='6px';
+  const label=tier.en,width=g.measureText(label).width+52;
+  g.fillStyle='rgba(0,22,26,.62)';g.strokeStyle=tier.edge;g.lineWidth=2;
+  g.beginPath();box(64,66,width,52,26);g.fill();g.stroke();
+  g.fillStyle=tier.edge;g.textAlign='left';g.fillText(label,90,101);g.restore();
+  text('Nº '+serial()+' · XIII',67,160,330,28,'#d8ece8','Manrope',600,'left');
+  seal(960,1180,52,phase<0?-.6:phase*Math.PI*2);
+  if(phase>=0){
+   // A light band crosses the card once per loop.
+   const x=-600+phase*2400;
+   const band=g.createLinearGradient(x-260,0,x+260,520);
+   band.addColorStop(0,'rgba(255,255,255,0)');band.addColorStop(.5,gilded?'rgba(255,232,170,.33)':'rgba(220,255,248,.26)');band.addColorStop(1,'rgba(255,255,255,0)');
+   g.save();g.globalCompositeOperation='lighter';g.fillStyle=band;g.fillRect(0,0,1080,1350);g.restore();
+   return;
+  }
   poster.getContext('2d').drawImage(screen,0,0);
   const id=++version;saved=null;
   if(modal.open)screen.toBlob(blob=>{if(id===version&&blob)saved=new File([blob],'MTP-XIII.png',{type:'image/png'})},'image/png');
@@ -78,6 +139,35 @@
   update();
  }
  addEventListener('languagechange',translate);
+ function gild(){
+  gilded=!!window.vialInput?.gold;
+  $$('.foil').forEach(el=>el.classList.toggle('gilded',gilded));
+  $('#gold-toggle')?.remove();
+  if(window.vialInput?.gold){
+   const btn=document.createElement('button');btn.id='gold-toggle';
+   btn.style.background='conic-gradient(#fff1c4,#d89b3c,#ffe7a8,#a86f22,#fff1c4)';
+   btn.onclick=()=>{gilded=!gilded;ping();$$('.foil').forEach(el=>el.classList.toggle('gilded',gilded));update()};
+   $('#themes').append(btn);
+  }
+  draw();
+ }
+ addEventListener('goldedition',gild);
+ // Foil follows device tilt; on desktop it follows the pointer over the card.
+ let fx=.5,fy=.5,hover=null;
+ for(const el of $$('.foil'))el.addEventListener('pointermove',e=>{
+  const r=el.getBoundingClientRect();hover=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
+ });
+ for(const el of $$('.foil'))el.addEventListener('pointerleave',()=>hover=null);
+ (function shimmer(){
+  requestAnimationFrame(shimmer);
+  if(!modal.open&&!document.body.classList.contains('at-end'))return;
+  const v=window.vialInput||{x:0,y:0};
+  const tx=hover?hover[0]:.5+v.x*.5,ty=hover?hover[1]:.5+v.y*.5;
+  const nx=fx+(tx-fx)*.12,ny=fy+(ty-fy)*.12;
+  if(Math.abs(nx-fx)+Math.abs(ny-fy)<.0008)return;
+  fx=nx;fy=ny;
+  for(const el of $$('.foil')){el.style.setProperty('--fx',fx.toFixed(3));el.style.setProperty('--fy',fy.toFixed(3))}
+ })();
  for(const img of [...assets,mark])img.addEventListener('load',draw);
  document.fonts.ready.then(draw);
  $$('[data-edit]').forEach(button=>button.addEventListener('click',()=>{
@@ -172,5 +262,74 @@
  for(const channel of ['share','twitter','linkedin'])$('#'+channel).onclick=()=>publish(channel);
  if(!native)$('#share span').textContent=fmt('نسخ الصورة','Copy image');
  if(!native)addEventListener('languagechange',()=>$('#share span').textContent=fmt('نسخ الصورة','Copy image'));
+ // Animated card: four seconds that loop, encoded on the device.
+ const movie=$('#movie'),video=movie.querySelector('video'),bar=movie.querySelector('progress'),note=$('#encoding');
+ let clipFile=null,clipUrl=null;
+ async function encodeFrames(canvas,count,fps,paint,progress){
+  const config={codec:'avc1.640028',width:canvas.width,height:canvas.height,bitrate:7e6,framerate:fps};
+  if(window.VideoEncoder&&(await VideoEncoder.isConfigSupported(config).catch(()=>({}))).supported){
+   const {Muxer,ArrayBufferTarget}=await import('./assets/mux.js');
+   const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:canvas.width,height:canvas.height},fastStart:'in-memory'});
+   let failure=null;
+   const enc=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>failure=e});
+   enc.configure(config);
+   for(let i=0;i<count;i++){
+    if(failure)throw failure;
+    paint(i/count);
+    const frame=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+    enc.encode(frame,{keyFrame:i%fps===0});frame.close();
+    progress((i+1)/count);
+    while(enc.encodeQueueSize>3)await new Promise(r=>setTimeout(r,8));
+    if(i%6===0)await new Promise(r=>setTimeout(r));
+   }
+   await enc.flush();if(failure)throw failure;muxer.finalize();
+   return new File([muxer.target.buffer],'MTP-XIII.mp4',{type:'video/mp4'});
+  }
+  // Fallback: record the canvas in real time.
+  const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported?.(t));
+  if(!type||!canvas.captureStream)throw new Error('unsupported');
+  const stream=canvas.captureStream(fps),rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:7e6}),parts=[];
+  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  const done=new Promise(r=>rec.onstop=r);
+  rec.start();const start=performance.now(),span=count/fps*1000;
+  await new Promise(resolve=>{(function tick(){
+   const t=(performance.now()-start)/span;
+   if(t>=1){resolve();return}
+   paint(t);progress(t);requestAnimationFrame(tick);
+  })()});
+  rec.stop();await done;stream.getTracks().forEach(t=>t.stop());
+  const ext=type.includes('mp4')?'mp4':'webm';
+  return new File(parts,'MTP-XIII.'+ext,{type:type.split(';')[0]});
+ }
+ $('#animate').onclick=async()=>{
+  if(!valid())return;ping();
+  clipFile=null;if(clipUrl)URL.revokeObjectURL(clipUrl);
+  video.hidden=true;bar.hidden=false;bar.value=0;movie.querySelector('.publish').hidden=true;
+  note.textContent=fmt('نجهّز بطاقتك المتحركة…','Making your animated card…');
+  movie.showModal();
+  const stage=document.createElement('canvas');stage.width=1080;stage.height=1350;
+  const out=stage.getContext('2d'),own=g;
+  try{
+   clipFile=await encodeFrames(stage,120,30,t=>{g=out;draw(t);g=own},v=>bar.value=v);
+   clipUrl=URL.createObjectURL(clipFile);
+   video.src=clipUrl;video.hidden=false;video.play().catch(()=>{});
+   const a=movie.querySelector('a');a.href=clipUrl;a.download=clipFile.name;
+   movie.querySelector('.publish').hidden=false;bar.hidden=true;
+   note.textContent=fmt('بطاقتك جاهزة. شاركها أو نزّلها.','Your card is ready. Share or download it.');
+  }catch{
+   g=own;bar.hidden=true;
+   note.textContent=fmt('هذا المتصفح لا يدعم إنشاء الفيديو. احفظ البطاقة كصورة.','This browser cannot make the video. Save the card as an image instead.');
+  }finally{g=own;draw()}
+ };
+ $('#send-movie').onclick=async()=>{
+  if(!clipFile)return;
+  const message=fmt('أشارك في مؤتمر أكثر من صيدلي XIII بجامعة الأميرة نورة بنت عبدالرحمن.','Joining More Than Pharmacist XIII at Princess Nourah bint Abdulrahman University.')+' #MTP13';
+  if(navigator.canShare?.({files:[clipFile]})){
+   try{await navigator.share({files:[clipFile],text:message})}catch{}
+  }else movie.querySelector('a').click();
+ };
+ movie.addEventListener('close',()=>video.pause());
+ addEventListener('languagechange',()=>{label('#movie .dismiss',fmt('إغلاق','Close'))});
  translate();
+ gild();
 })();

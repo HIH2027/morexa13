@@ -190,3 +190,50 @@ footer{transition:opacity .26s}
   #card .wrap{gap:16px}
   #card .primary{margin-top:10px}
 }
+
+/* Inside the liquid: a full-screen tint hides the edges of the 3D canvas while the camera passes through glass. */
+.undertow{position:absolute;inset:0;pointer-events:none;opacity:var(--dive,0);background:radial-gradient(ellipse 70% 60% at 27% 50%,#0f6a6433,#01363aee 62%,#001a1ff5);will-change:opacity}
+@media(max-width:1080px) and (orientation:portrait){.undertow{background:radial-gradient(ellipse 80% 45% at 50% 32%,#0f6a6433,#01363aee 62%,#001a1ff5)}}
+
+/* Holographic foil. --fx/--fy follow device tilt or the pointer. */
+.foil{position:relative;isolation:isolate;--fx:.5;--fy:.5}
+.foil::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:color-dodge;opacity:.5;
+ background:
+  repeating-linear-gradient(calc(115deg + var(--fx)*40deg),#ff7bd400 0%,#ff7bd455 6%,#7cf3ff55 12%,#b8ff9a55 18%,#ffd77a55 24%,#ff7bd400 30%),
+  radial-gradient(circle at calc(var(--fx)*100%) calc(var(--fy)*100%),#fff9 0,#fff0 38%);
+ background-size:260% 260%,100% 100%;
+ background-position:calc(var(--fx)*100%) calc(var(--fy)*100%),0 0;
+ mask:linear-gradient(#000 0 54%,#0000 63%,#0000 92%,#000 96%)}
+.foil.gilded::after{opacity:.72;background:
+  repeating-linear-gradient(calc(115deg + var(--fx)*40deg),#ffcf6e00 0%,#ffd98a77 7%,#fff3c477 13%,#e79f3b66 19%,#ffcf6e00 28%),
+  radial-gradient(circle at calc(var(--fx)*100%) calc(var(--fy)*100%),#fff8 0,#fff0 40%);background-size:260% 260%,100% 100%;background-position:calc(var(--fx)*100%) calc(var(--fy)*100%),0 0}
+.proof{width:fit-content;margin:auto;border-radius:15px}
+.proof #print{margin:0}
+@media(max-width:800px) and (orientation:portrait){.proof{border-radius:10px;margin:0}}
+
+/* Hidden gold edition banner */
+.gold-reveal{position:fixed;z-index:30;left:50%;bottom:calc(var(--foot) + 12px);translate:-50% 0;display:flex;align-items:center;gap:14px;padding:12px 22px 12px 14px;border-radius:60px;border:1px solid #f5d39a88;color:#fff6df;background:linear-gradient(100deg,#4a3410f2,#1d2a22f2);box-shadow:0 18px 50px #0009,inset 0 1px #fff3;font:600 15px Plex,Manrope;white-space:nowrap;animation:goldIn .7s cubic-bezier(.2,.9,.2,1.15) both}
+.gold-reveal strong{font:600 26px/1 Campaign,serif;color:#1d1405;background:linear-gradient(120deg,#ffe7a8,#d59a3a 60%,#fff1c9);border-radius:40px;padding:8px 13px 6px}
+@keyframes goldIn{from{opacity:0;translate:-50% 24px;scale:.9}}
+
+/* One-line hint for each scene on touch screens */
+.touch-cue{position:fixed;z-index:4;left:50%;top:calc(var(--head) + var(--art,40svh) - 9px);translate:-50% 0;font-size:13.5px;color:#e2fdf4;text-shadow:0 1px 7px #012a26;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .35s}
+.touch-cue.on{opacity:.92}
+@media not ((pointer:coarse) and (max-width:1080px) and (orientation:portrait)){.touch-cue{left:26%;top:auto;bottom:calc(var(--foot) + 2.7vh)}}
+@media(prefers-reduced-motion:reduce){.touch-cue{display:none}}
+
+/* Animated card */
+#movie{width:min(94vw,440px);padding:18px 18px max(18px,env(safe-area-inset-bottom));text-align:center}
+#movie .dismiss{margin-inline-start:auto;display:flex}
+#movie video{display:block;width:100%;max-height:60dvh;object-fit:contain;margin:10px auto 14px;border-radius:12px;background:#001e22}
+#movie progress{width:100%;height:6px;appearance:none;border:0;border-radius:6px;overflow:hidden;background:#ffffff1f;accent-color:var(--gold)}
+#movie progress::-webkit-progress-bar{background:#ffffff1f}
+#movie progress::-webkit-progress-value{background:var(--gold)}
+#movie progress[hidden]{display:none}
+#encoding{font-size:14px;color:#c9e2df;margin:12px 0}
+#movie .publish{display:flex;gap:10px}
+#movie .publish a,#movie .publish button{flex:1;display:flex;align-items:center;justify-content:center;min-height:45px;border-radius:40px;border:1px solid #d3fff555;color:inherit;text-decoration:none;font-size:15px}
+#movie .publish a{background:var(--gold);color:#003438;border:0;font-weight:700}
+#animate svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+#animate svg path{fill:currentColor;stroke:none}
+.scene.diving #volume{-webkit-mask-image:radial-gradient(closest-side,#000 calc(150% - var(--dive)*112%),#0000 calc(150% - var(--dive)*50%));mask-image:radial-gradient(closest-side,#000 calc(150% - var(--dive)*112%),#0000 calc(150% - var(--dive)*50%))}
