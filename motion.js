@@ -1,59 +1,157 @@
-'use strict';
-// A depth field of particles in front of the scene. Camera travel follows scroll.
-(()=>{
- const canvas=$('.scene canvas'),ctx=canvas.getContext('2d');
- if(!ctx)return;
- let w,h,dx=0,dy=0,x=0,y=0,frameId,last=0,clock=0;
- const particles=Array.from({length:135},(_,i)=>({
-  x:Math.random()*1.5-.75,y:Math.random(),z:Math.random()*1.8+.65,
-  speed:.012+Math.random()*.019,r:i%12===0?3+Math.random()*4:.55+Math.random()*1.35
- }));
- function fit(){
-  const ratio=Math.min(1.6,devicePixelRatio);
-  w=canvas.clientWidth;h=canvas.clientHeight;canvas.width=w*ratio;canvas.height=h*ratio;
-  ctx.setTransform(ratio,0,0,ratio,0,0);
- }
- function draw(ms){
-  frameId=requestAnimationFrame(draw);
-  if(ms-last<30)return;
-  clock+=Math.min(.05,(ms-last)/1000);last=ms;
-  ctx.clearRect(0,0,w,h);
-  const portrait=w<=800&&h>=w;
-  const cx=portrait?w*.5:w*.27,cy=portrait?h*.31:h*.5;
-  const scene=window.journeyProgress||0,travel=Math.sin((scene%1)*Math.PI);
-  x+=(dx-x)*.095;y+=(dy-y)*.095;
-  for(const p of particles){
-   const depth=p.z-.24*travel;
-   const u=cx+(p.x*w+14*Math.sin(clock*.73+p.y*12)+x)/depth;
-   const phase=(p.y+clock*p.speed+scene*.58)%1;
-   const v=cy+((.5-phase)*h*1.55+y)/depth;
-   if(u<0||v<0||u>w||v>h)continue;
-   const fade=portrait?clamp((.59-v/h)*7):clamp((.66-u/w)*6);
-   if(!fade)continue;
-   const radius=p.r/depth,opacity=fade*clamp(Math.min(phase,1-phase)*7)*(.48+.45*travel);
-   ctx.globalAlpha=opacity;
-   ctx.beginPath();ctx.arc(u,v,radius,0,Math.PI*2);
-   if(p.r>2){
-    const g=ctx.createRadialGradient(u,v,0,u,v,radius);
-    g.addColorStop(0,'#c0ffff00');g.addColorStop(.78,'#99eeed0a');g.addColorStop(1,'#c2fffcad');
-    ctx.fillStyle=g;ctx.fill();
-    ctx.beginPath();ctx.arc(u,v,radius*.8,3.66,4.94);ctx.strokeStyle='#f2ffff';ctx.lineWidth=.8;ctx.stroke();
-   }else{ctx.fillStyle='#cafff9';ctx.fill()}
+import * as T from './assets/engine.js';
+import {build} from './models.js';
+
+const canvas=document.querySelector('#volume');
+const scene=document.querySelector('.scene');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const input=window.vialInput;
+const clip=x=>Math.min(1,Math.max(0,x));
+const smooth=x=>clip(x)**2*(3-2*clip(x));
+const samples=7000;
+
+function shell(model){
+ model.updateMatrixWorld(true);
+ const faces=[],point=new T.Vector3(),v=new T.Vector3(),u=new T.Vector3();
+ let area=0;
+ model.traverse(o=>{
+  if(!o.isMesh)return;
+  const g=o.geometry,index=g.index?.array,p=g.attributes.position;
+  for(let i=0;i<(index?.length||p.count);i+=6){
+   const a=index?index[i]:i,b=index?index[i+1]:i+1,c=index?index[i+2]:i+2;
+   point.fromBufferAttribute(p,a);
+   v.fromBufferAttribute(p,b).sub(point);u.fromBufferAttribute(p,c).sub(point);
+   const size=v.cross(u).length();
+   if(size>.000001)faces.push({p,a,b,c,m:o.matrixWorld,end:area+=size});
   }
+ });
+ const positions=new Float32Array(samples*3);
+ for(let i=0;i<samples;i++){
+  const pick=Math.random()*area;
+  let lo=0,hi=faces.length-1;
+  while(lo<hi){let mid=(lo+hi)>>1;if(faces[mid].end<pick)lo=mid+1;else hi=mid}
+  const {p,a,b,c,m}=faces[lo],t=Math.sqrt(Math.random()),f=Math.random();
+  point.fromBufferAttribute(p,a).multiplyScalar(1-t);
+  point.addScaledVector(v.fromBufferAttribute(p,b),t*f);
+  point.addScaledVector(u.fromBufferAttribute(p,c),t*(1-f)).applyMatrix4(m).toArray(positions,3*i);
  }
- function refresh(){
-  cancelAnimationFrame(frameId);
-  if(document.hidden||reduced.matches){ctx.clearRect(0,0,w,h);return}
-  frameId=requestAnimationFrame(draw);
+ return new T.Float32BufferAttribute(positions,3);
+}
+function cloud(models){
+ const shapes=models.map(shell);
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',shapes[0]);geometry.setAttribute('target',shapes[1]);
+ const material=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  uniforms:{first:{value:models[0].matrix},second:{value:models[1].matrix},mixing:{value:0},size:{value:1}},
+  vertexShader:`
+   attribute vec3 target;
+   uniform float mixing,size;
+   uniform mat4 first,second;
+   varying vec3 color;
+   float hash(float n){return fract(sin(n*127.1)*43758.545);}
+   void main(){
+    float i=float(gl_VertexID);
+    float rnd=hash(i),s=hash(i+17.);
+    float t=smoothstep(.16+.13*rnd,.72+.13*rnd,mixing);
+    float k=sin(3.14159265*t);
+    vec3 a=(first*vec4(position,1.)).xyz,b=(second*vec4(target,1.)).xyz;
+    vec3 p=mix(a,b,t);
+    float angle=2.2*k*(s+.3);
+    p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xz;
+    p+=k*vec3(.89*cos(5.*p.y+12.*rnd+7.*t),.96*(s-.48),sin(11.*rnd+t)*1.43);
+    vec4 outp=projectionMatrix*viewMatrix*vec4(p,1.);
+    gl_Position=outp;
+    gl_PointSize=max(1.7,size*(1.45+4.1*rnd)*(9.5/outp.w));
+    color=mix(vec3(.34,1.,.91),vec3(1.,.82,.48),step(.77,s))*(.7+.45*rnd);
+   }`,
+  fragmentShader:`varying vec3 color; uniform float mixing;
+   void main(){
+    float d=length(gl_PointCoord-.5)*2.;
+    float alpha=smoothstep(.105,.37,mixing)*(1.-smoothstep(.63,.895,mixing));
+    gl_FragColor=vec4(color,(1.-smoothstep(.08,1.,d))*alpha);
+   }`
+ });
+ const points=new T.Points(geometry,material);points.frustumCulled=false;
+ let last=-1;
+ return {points,update(index,f,px){
+  points.visible=index<4&&f>.1&&f<.91;
+  if(!points.visible)return;
+  if(index!==last){
+   geometry.setAttribute('position',shapes[index]);geometry.setAttribute('target',shapes[index+1]);
+   material.uniforms.first.value=models[index].matrix;
+   material.uniforms.second.value=models[index+1].matrix;
+   last=index;
+  }
+  material.uniforms.size.value=px;material.uniforms.mixing.value=f;
+ }};
+}
+async function init(){
+ const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power',premultipliedAlpha:true});
+ if(!gl)return;
+ const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
+ renderer.setClearColor(0x0,0);
+ const world=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.1,45);
+ camera.position.z=9.5;
+ const {groups,common,parts}=build();
+ groups.forEach(obj=>world.add(obj));
+ const particles=cloud(groups);world.add(particles.points);
+ const poses=[[-.115,0,-.254],[.08,-.43,-.086],[-.14,.05,-.40],[.045,-.15,.105],[.08,.06,.063]];
+ let size=0;
+ function resize(){
+  size=Math.max(1,Math.min(1296,Math.round(canvas.clientHeight*Math.min(devicePixelRatio,2.15))));
+  renderer.setSize(size,size,false);
  }
- addEventListener('pointermove',e=>{dx=(e.clientX/w-.5)*44;dy=(e.clientY/h-.5)*28});
- document.addEventListener('visibilitychange',refresh);
- reduced.addEventListener('change',refresh);
- new ResizeObserver(fit).observe(canvas);
- fit();refresh();
- if(!reduced.matches){
-  const ease='cubic-bezier(.2,.75,.25,1)';
-  $('.stage').animate([{opacity:.08},{opacity:1}],{duration:820,easing:ease});
-  $$('#conference .copy>*').forEach((el,i)=>el.animate([{opacity:0,translate:'0 26px'},{opacity:1,translate:'0 0'}],{duration:700,delay:130+i*88,fill:'backwards',easing:ease}));
+ resize();
+ new ResizeObserver(resize).observe(canvas);
+ let last=0,raf,age=0,prev=-1,px=0,py=0,wave=0,speed=0,started=false;
+ function frame(ms){
+  raf=requestAnimationFrame(frame);
+  const pos=window.journeyProgress||0,calm=motion.matches;
+  if(pos>=4.99||document.querySelector('dialog[open]')||((pos===prev)&&((calm&&started)||ms-last<31)))return;
+  const dt=Math.min(.048,(ms-last)/1000||.016);last=ms;age+=dt;
+  const a=Math.min(4,Math.floor(pos)),f=pos-a;
+  const move=1-Math.exp(-dt*7);
+  const aimX=calm?0:input.x+input.drag,aimY=calm?0:input.y;
+  speed+=((aimX-px)*.26+input.kick*.08-wave)*112*dt;
+  speed*=Math.exp(-dt*4.7);wave+=speed*dt;input.kick*=.85;
+  px+=(aimX-px)*move;py+=(aimY-py)*move;
+  const pulse=calm?0:Math.sin(age*1.28),enter=calm?1:smooth(age/1.32);
+  groups.forEach((obj,i)=>{
+   const d=pos-i,away=Math.abs(d),sign=Math.sign(d);
+   obj.visible=away<.69;
+   if(!obj.visible)return;
+   const [rx,ry,rz]=poses[i],spin=smooth(away/.7);
+   const scale=[1,.96,.96,.99,1.02][i];
+   obj.rotation.order='ZXY';
+   obj.rotation.set(rx+.14*py+.057*pulse+sign*.88*spin,
+    ry+px*.33+Math.cos(age*.76)*.10*(calm?0:1)+sign*3.34*spin-(1-enter)*.65,
+    rz-.15*px+pulse*.05+sign*.94*spin+.48*(1-enter));
+   obj.position.set(.08*px+sign*.31*Math.sin(spin*3.14),pulse*.057-.14*py+.28*spin-.42*(1-enter),1.1*Math.sin(spin*3.14)-spin*2);
+   obj.scale.setScalar(scale*(1-.43*spin)*(.81+.19*enter));
+   obj.cut.value=smooth((away-.215)/.27);
+   if(obj.cut.value>=1)obj.visible=false;
+  });
+  for(const {o,start,travel,i} of parts){
+   if(groups[i].visible)o.position.copy(start).addScaledVector(travel,smooth(Math.abs(pos-i)/.55));
+  }
+  common.level.value=groups[0].position.y+.416;
+  common.clock.value=calm?0:age;
+  common.tilt.value=Math.max(-.55,Math.min(.55,wave+px*.23));
+  common.depth.value=py*.16;
+  common.swirl.value=calm?0:Math.min(1,Math.abs(wave)*3+Math.abs(speed)*.39+Math.abs(input.kick));
+  particles.update(a,f,size/610);
+  renderer.render(world,camera);
+  if(!started){scene.classList.add('dimensional');started=true}
+  prev=pos;
  }
-})();
+ function run(){
+  cancelAnimationFrame(raf);prev=-1;
+  if(!document.hidden&&!gl.isContextLost())raf=requestAnimationFrame(frame);
+ }
+ document.addEventListener('visibilitychange',run);
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();scene.classList.remove('dimensional');cancelAnimationFrame(raf)});
+ canvas.addEventListener('webglcontextrestored',()=>{started=false;run()});
+ motion.addEventListener('change',run);
+ run();
+}
+init().catch(()=>scene.classList.remove('dimensional'));

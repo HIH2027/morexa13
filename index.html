@@ -14,10 +14,15 @@
 <link rel="preload" as="font" href="assets/plex.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/Black.woff2" type="font/woff2" crossorigin>
 <link rel="icon" href="assets/mark.png">
-<link rel="stylesheet" href="style.css">
-<script src="icons.js" defer></script>
-<script src="app.js" defer></script>
-<script src="motion.js" defer></script>
+<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="studio.css?v=3">
+<link rel="modulepreload" href="assets/engine.js">
+<script src="icons.js?v=3" defer></script>
+<script src="interaction.js?v=3" defer></script>
+<script src="app.js?v=3" defer></script>
+<script src="bubbles.js?v=3" defer></script>
+<script src="cards.js?v=3" defer></script>
+<script src="motion.js?v=3" type="module"></script>
 </head>
 <body>
 <header>
@@ -29,11 +34,11 @@
       <a href="#experts" data-en="Meet the experts">لقاءات الخبراء</a>
       <a href="#exhibition" data-en="Exhibition">المعرض</a>
       <a href="#connections" data-en="Networking">التواصل المهني</a>
+      <a href="#card" data-en="My card">بطاقتي</a>
     </nav>
     <div class="tools" dir="ltr">
       <button id="language"><i data-i="globe"></i><span data-en="عربي">EN</span></button>
       <span class="divider"></span>
-      <button id="audio" aria-pressed="false" aria-label="تشغيل المؤثرات"><i data-i="volume-x"></i></button>
       <button class="menu" aria-expanded="false" aria-controls="chapters" aria-label="القائمة"><i data-i="menu"></i></button>
     </div>
   </div>
@@ -46,10 +51,12 @@
     <img src="assets/lab.webp" alt="" width="1672" height="941">
     <img src="assets/meet.webp" alt="" width="1672" height="941">
   </div>
-  <canvas></canvas>
+  <canvas id="volume"></canvas>
+  <canvas id="mist"></canvas>
 </div>
 <main>
   <section id="conference">
+    <span class="tilt-tip" data-en="Tap the vial and tilt your device">المس القارورة وأمِل جهازك</span>
     <div class="wrap">
       <div class="copy">
         <div class="eyebrow"><bdi dir="ltr">MOREXA13<sup>®</sup></bdi></div>
@@ -95,16 +102,72 @@
       </div>
     </div>
   </section>
+  <section id="card">
+    <div class="wrap">
+      <div class="copy">
+        <div class="eyebrow" data-en="More Than Pharmacist XIII">أكثر من صيدلي XIII</div>
+        <h2 data-en="My card">بطاقتي</h2>
+        <p data-en="Add your name, role and photo, then share your card with your network.">أضف اسمك وصفتك وصورتك، وشارك بطاقتك مع زملائك.</p>
+        <button class="design primary" data-edit><i data-i="id-card"></i><span data-en="Design my card">صمّم بطاقتك</span></button>
+      </div>
+      <button class="poster" data-edit aria-label="تصميم بطاقتي"><canvas width="1080" height="1350"></canvas></button>
+    </div>
+  </section>
 </main>
 <footer class="wrap">
+  <button class="design shortcut" data-edit><i data-i="id-card"></i><span data-en="Design my card">صمّم بطاقتك</span></button>
   <div class="location"><i data-i="map-pin"></i><span data-en="Riyadh, Saudi Arabia">الرياض، المملكة العربية السعودية</span></div>
-  <button class="hint"><span></span><i data-i="chevron-down"></i></button>
-  <div class="controller">
-    <button id="prev"><i data-i="arrow-right"></i></button>
-    <div class="count" dir="ltr"><span>01</span><div class="rail"><div></div></div><span>05</span></div>
-    <button id="next"><i data-i="arrow-left"></i></button>
-  </div>
 </footer>
 <div class="sr-only" aria-live="polite"></div>
+<dialog id="designer" aria-labelledby="card-title">
+  <div class="sheet">
+    <div class="studio-title">
+      <h3 id="card-title" data-en="Design my card">صمّم بطاقتك</h3>
+      <button class="dismiss" aria-label="إغلاق"><i data-i="x"></i></button>
+    </div>
+    <div class="editor">
+      <div class="preview">
+        <canvas id="print" width="1080" height="1350" role="img" aria-label="معاينة البطاقة"></canvas>
+        <div id="themes" role="group" aria-label="تصميم البطاقة"></div>
+      </div>
+      <div class="fields">
+        <label><span data-en="Name">الاسم</span><input id="guest" dir="auto" type="text" maxlength="44" autocomplete="name" required></label>
+        <label><span data-en="Role">صفة المشاركة</span>
+          <select id="role">
+            <option data-en="Attendee">حضور</option>
+            <option data-en="Expert">خبير</option>
+            <option data-en="Expert">خبيرة</option>
+            <option data-en="Speaker">متحدث</option>
+            <option data-en="Speaker">متحدثة</option>
+            <option data-en="Exhibitor">جهة عارضة</option>
+            <option data-en="Organizer">فريق التنظيم</option>
+            <option data-en="Volunteer">فريق التطوّع</option>
+            <option data-en="Custom">صفة أخرى</option>
+          </select>
+        </label>
+        <label class="full" hidden id="custom-label"><span data-en="Your role">اكتب صفتك</span><input id="custom" type="text" maxlength="28" dir="auto"></label>
+        <label class="full"><span data-en="Title or organization (optional)">التخصص أو الجهة (اختياري)</span><input id="affiliation" type="text" maxlength="52" autocomplete="organization" dir="auto"></label>
+        <div class="full photo-row">
+          <input hidden id="file" type="file" accept="image/*">
+          <button id="choose"><i data-i="image-plus"></i><span data-en="Add photo">أضف صورتك</span></button>
+          <button id="remove" data-en="Remove" hidden>إزالة</button>
+        </div>
+        <label class="full" hidden id="zoom-label"><span data-en="Zoom or drag your photo to position it">كبّر صورتك أو اسحبها لتعديل موضعها</span><input id="zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+        <p class="full notes" data-en="Your photo stays on your device. This card is a keepsake, not a pass.">صورتك تبقى على جهازك. البطاقة تذكارية ولا تُستخدم للدخول.</p>
+        <div class="full publish">
+          <button id="save" class="primary"><i data-i="download"></i><span data-en="Save image">حفظ الصورة</span></button>
+          <button id="share"><i data-i="share-2"></i><span data-en="Share">مشاركة</span></button>
+        </div>
+        <div class="full networks" dir="ltr">
+          <button id="twitter"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 3h5.7l5.1 6.8L19.6 3H22l-7.1 8.2L22 21h-5.7l-5.6-7.5L4.3 21H2l7.6-8.9zm3.1 1.6 11 14.8h1.8L8 4.6z"/></svg><span data-en="Post on X">النشر على X</span></button>
+          <button id="linkedin"><b>in</b>LinkedIn</button>
+        </div>
+        <p id="share-tip" class="full notes"></p>
+        <div class="full" id="status" role="status"></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+<dialog id="download-preview"><button class="dismiss" aria-label="إغلاق"><i data-i="x"></i></button><img alt="MOREXA13"><p data-en="Press and hold the image to save it to Photos.">اضغط مطولًا على الصورة لحفظها في الصور.</p></dialog>
 </body>
 </html>
