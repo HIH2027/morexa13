@@ -1,5 +1,5 @@
 import * as T from './assets/engine.js';
-import {build} from './models.js';
+import {build} from './models.js?v=4';
 
 const canvas=document.querySelector('#volume');
 const scene=document.querySelector('.scene');
@@ -126,7 +126,7 @@ async function init(){
    obj.rotation.set(rx+.14*py+.057*pulse+sign*.88*spin,
     ry+px*.33+Math.cos(age*.76)*.10*(calm?0:1)+sign*3.34*spin-(1-enter)*.65,
     rz-.15*px+pulse*.05+sign*.94*spin+.48*(1-enter));
-   obj.position.set(.08*px+sign*.31*Math.sin(spin*3.14),pulse*.057-.14*py+.28*spin-.42*(1-enter),1.1*Math.sin(spin*3.14)-spin*2);
+   obj.position.set(.08*px+sign*.31*Math.sin(spin*3.14),pulse*.057-.10*py-.06*spin-.29*(1-enter),.84*Math.sin(spin*3.14)-spin*2);
    obj.scale.setScalar(scale*(1-.43*spin)*(.81+.19*enter));
    obj.cut.value=smooth((away-.215)/.27);
    if(obj.cut.value>=1)obj.visible=false;

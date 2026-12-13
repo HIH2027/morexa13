@@ -110,9 +110,9 @@ function render(time){
     const content=i===5?scenes[i].querySelector('.wrap'):copies[i];
     const signed=i-eased;
     const incoming=signed>0;
-    const show=incoming?clamp((.64-signed)/.19):clamp((.39+signed)/.18);
+    const show=incoming?clamp((.575-signed)/.078):clamp((.425+signed)/.078);
     const visible=show*show*(3-2*show);
-    const offset=y-offsets[i]+(reduced.matches?0:signed*innerHeight*(.12+.45*(1-visible)));
+    const offset=y-offsets[i]+(reduced.matches?0:signed*innerHeight*(.075+.19*(1-visible)));
     content.style.transform=visible>0?'translate3d(0,'+offset+'px,0)':'none';
     content.style.opacity=visible;
     content.style.visibility=visible>0?'visible':'hidden';
