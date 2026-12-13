@@ -150,3 +150,23 @@ footer{position:fixed;bottom:0;left:0;right:0;height:var(--foot);z-index:2}
   .controller button{width:36px;height:36px}
 }
 @media(max-width:800px) and (orientation:portrait){.stage img:nth-child(2){scale:.93;transform-origin:27% 50%;mask-image:linear-gradient(transparent,black 5%,black 95%,transparent)}}
+/* Edition mark, separate from the supplied club artwork */
+.signature{display:flex;align-items:center;gap:13px}
+.roman{font:600 clamp(25px,2.22vw,38px)/1 Campaign,serif;letter-spacing:-.05em;border-right:1px solid #e1ebdd60;padding-right:16px;color:var(--gold)}
+h1 strong{font-size:.85em;letter-spacing:-.063em;vertical-align:.035em}
+[lang=en] h1 strong{font-size:.78em}
+@media(max-width:1130px){
+  .signature{gap:7px}.roman{padding-right:10px}
+  [lang=en] h1{font-size:6.25vw}
+}
+@media(max-width:800px) and (orientation:portrait){
+  h1{font-size:min(9.86vw,69px)}
+  [lang=en] h1{font-size:min(7.95vw,56px)}
+  .roman{font-size:23px}.signature{gap:5px}
+}
+@media(max-width:359px){
+  .brand{width:75px}.roman{font-size:19px;padding-right:7px}.tools{gap:7px}
+}
+@media(max-height:610px) and (orientation:landscape){
+  [lang=en] h1{font-size:5vw}
+}

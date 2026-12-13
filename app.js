@@ -51,7 +51,8 @@ function syncNav(){
 }
 function localize(){
   html.lang=t('ar','en');html.dir=t('rtl','ltr');
-  document.title=t('أكثر من صيدلي 13 | MOREXA13','More Than Pharmacist 13 | MOREXA13');
+  document.title=t('أكثر من صيدلي XIII | MOREXA13','More Than Pharmacist XIII | MOREXA13');
+  $('h1').setAttribute('aria-label',t('أكثر من صيدلي 13','More Than Pharmacist 13'));
   $$('[data-en]').forEach(el=>el.textContent=t(el.dataset.ar,el.dataset.en));
   label('.menu',t('القائمة','Menu'));label('nav',t('مشاهد المؤتمر','Conference chapters'));
   label('#language',t('English','العربية'));audioLabel();syncNav();measure();
@@ -69,7 +70,7 @@ function go(n,instant=false){
   scenes[n].scrollIntoView({behavior:instant||reduced.matches?'instant':'smooth',block:'start'});
 }
 links.forEach((a,i)=>a.onclick=e=>{e.preventDefault();go(i)});
-$('.brand').onclick=e=>{e.preventDefault();go(0)};
+$('.signature').onclick=e=>{e.preventDefault();go(0)};
 $('#prev').onclick=()=>go(current-1);
 $('#next').onclick=$('.hint').onclick=()=>go((current+1)%count);
 addEventListener('keydown',e=>{
